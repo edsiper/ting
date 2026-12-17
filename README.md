@@ -9,7 +9,21 @@ TTL, round-trip time and change from the previous reply.
 *Captured live with `ting -i 0.2 localhost` in a 95 × 30 truecolor terminal.
 RTT fell from 98 µs on request 63 to 63 µs on request 64, a change of −35 µs.*
 
-## Run
+## Install with Homebrew
+
+This repository doubles as a [Homebrew tap](https://docs.brew.sh/Taps).
+The formula builds ting from a pinned source archive and installs Rust as a
+build dependency.
+
+```sh
+brew tap edsiper/ting https://github.com/edsiper/ting.git
+brew install edsiper/ting/ting
+ting -i 0.2 localhost
+```
+
+For updates, run `brew update` and `brew upgrade edsiper/ting/ting`.
+
+## Run from source
 
 Use Rust 1.88 or newer and a UTF-8 terminal.
 
@@ -61,7 +75,7 @@ when you quit. The graph retains the most recent 1,024 requests.
 | Home / End | Go to the oldest retained request or return to live data. |
 | + / − | Widen or narrow the bars. |
 | Tab | Toggle the packet list. |
-| ? | Show keyboard shortcuts. |
+| ? / F1 | Show keyboard shortcuts, the author and the project URL. |
 | q / Ctrl+C | Restore the terminal and print final statistics. |
 
 Small terminals use a compact chart. The dashboard respects `NO_COLOR`.
@@ -154,6 +168,15 @@ To include the real IPv4, IPv6 and pseudo-terminal checks, run
 `cargo test --locked -- --include-ignored` on a machine with loopback ICMP
 access. The default suite exercises the scheduler over a local socket pair
 and renders the dashboard at multiple terminal sizes.
+
+### Homebrew releases
+
+Push a stable tag such as `v1.2.3` on a commit already on `main` with the
+matching version in `Cargo.toml` and `Cargo.lock`. The [Homebrew workflow](.github/workflows/homebrew.yml)
+pins the formula to that commit, computes the SHA-256 checksum and runs
+`brew install` and `brew test` on macOS. After the checks pass, it updates
+[`Formula/ting.rb`](Formula/ting.rb) on `main` using the repository's built-in
+GitHub Actions token.
 
 ## Author
 

@@ -17,6 +17,9 @@ Use Rust 1.88 or newer and the 2024 edition. Keep the binary compatible with
 - `Dockerfile` builds the static Linux binary for the Distroless image.
   `.github/workflows/container.yml` tests AMD64 and ARM64 images and publishes
   them together on Docker Hub as `edsiper/ting`.
+- `Formula/ting.rb` makes this repository a Homebrew tap. The Homebrew
+  workflow updates the source revision, version and checksum after testing
+  a release tag on macOS.
 
 ## Behavior to preserve
 

@@ -1,0 +1,98 @@
+name: Homebrew
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    paths:
+      - Formula/ting.rb
+      - .github/workflows/homebrew.yml
+  pull_request:
+    paths:
+      - Formula/ting.rb
+      - .github/workflows/homebrew.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Install and test on macOS
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pin the formula to the tagged source
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          version="$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "ting") | .version')"
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+          url="https://github.com/edsiper/ting/archive/$(git rev-parse HEAD).tar.gz"
+          checksum="$(curl -fsSL --retry 3 "$url" | shasum -a 256 | cut -d ' ' -f 1)"
+          sed -i.bak \
+            -e "s|^  url .*|  url \"$url\"|" \
+            -e "s|^  version .*|  version \"$version\"|" \
+            -e "s|^  sha256 .*|  sha256 \"$checksum\"|" Formula/ting.rb
+
+      - name: Build and test the formula
+        run: |
+          brew tap edsiper/ting "$GITHUB_WORKSPACE"
+          cp Formula/ting.rb "$(brew --repository edsiper/ting)/Formula/ting.rb"
+          brew install --build-from-source edsiper/ting/ting
+          brew test edsiper/ting/ting
+
+      - name: Save the tested formula
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: Formula/ting.rb
+          archive: false
+          if-no-files-found: error
+
+  publish:
+    name: Update the Homebrew tap
+    needs: test
+    if: github.repository == 'edsiper/ting' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ting.rb
+          path: ${{ runner.temp }}/tap
+          skip-decompress: true
+
+      - name: Publish the tested formula on main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" HEAD
+          cp "$RUNNER_TEMP/tap/ting.rb" Formula/ting.rb
+          if git diff --quiet -- Formula/ting.rb; then
+            exit 0
+          fi
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- Formula/ting.rb; then
+            echo "::error::The formula has changed since this tag. Refusing to overwrite it."
+            exit 1
+          fi
+          git config user.name "Eduardo Silva"
+          git config user.email "369718+edsiper@users.noreply.github.com"
+          git add Formula/ting.rb
+          git commit -m "Update the Homebrew formula for $GITHUB_REF_NAME"
+          git push origin HEAD:main
