@@ -1,0 +1,24 @@
+[package]
+name = "ting"
+version = "0.1.0"
+authors = ["Eduardo Silva"]
+repository = "https://github.com/edsiper/ting"
+edition = "2024"
+rust-version = "1.88"
+description = "A terminal ping monitor with live latency bars"
+license = "Apache-2.0"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+nix = { version = "0.32", features = ["net", "poll", "uio"] }
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
+signal-hook = "0.3"
+socket2 = { version = "0.6", features = ["all"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[dev-dependencies]
+nix = { version = "0.32", features = ["term", "signal"] }
