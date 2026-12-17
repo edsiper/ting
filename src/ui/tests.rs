@@ -167,6 +167,20 @@ fn freeze_and_inspection_do_not_change_live_stats() {
 }
 
 #[test]
+fn help_shows_the_author_and_repository_at_different_sizes() {
+    let args = args();
+    let mut view = Dashboard::new(&args, "::1".parse().unwrap());
+    let stats = sample();
+    let key = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::NONE);
+    view.key(key, &stats, Duration::ZERO);
+    for (width, height) in [(32, 8), (34, 12), (55, 14), (80, 24)] {
+        let help = render(&view, &stats, width, height);
+        assert!(help.contains("Eduardo Silva"), "{help}");
+        assert!(help.contains("https://github.com/edsiper/ting"), "{help}");
+    }
+}
+
+#[test]
 fn renders_at_layout_breakpoints_including_resize_to_zero() {
     let args = args();
     let mut view = Dashboard::new(&args, "::1".parse().unwrap());

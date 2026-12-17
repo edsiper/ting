@@ -4,7 +4,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Clear, Paragraph, Widget};
+use ratatui::widgets::{Block, Clear, Paragraph, Widget, Wrap};
 
 use super::Dashboard;
 use super::chart::{Scale, sparkline};
@@ -388,11 +388,12 @@ impl Dashboard<'_> {
     fn help_panel(&self, buf: &mut Buffer) {
         let t = self.theme;
         let width = buf.area.width.min(55);
+        let height = buf.area.height.min(15);
         let area = Rect::new(
             (buf.area.width - width) / 2,
-            (buf.area.height - 12) / 2,
+            (buf.area.height - height) / 2,
             width,
-            12,
+            height,
         );
         let mut lines = Vec::new();
         for (key, hint) in [
@@ -410,8 +411,17 @@ impl Dashboard<'_> {
                 Span::raw(hint),
             ]));
         }
-        lines.push(Line::raw(""));
-        lines.push(Line::styled("  Pings continue while frozen.", t.mint));
+        if height >= 15 {
+            lines.push(Line::raw(""));
+        }
+        if height >= 13 {
+            lines.push(Line::styled("  Pings continue while frozen.", t.mint));
+        }
+        if height >= 14 {
+            lines.push(Line::raw(""));
+        }
+        lines.push(Line::styled(concat!("Author  ", env!("CARGO_PKG_AUTHORS")), t.text).centered());
+        lines.push(Line::styled(env!("CARGO_PKG_REPOSITORY"), t.blue).centered());
         Clear.render(area, buf);
         Paragraph::new(lines)
             .style(Style::new().bg(t.band).fg(t.text))
@@ -425,6 +435,16 @@ impl Dashboard<'_> {
 
     fn mini(&self, buf: &mut Buffer, stats: &Stats) {
         let t = self.theme;
+        if self.help {
+            Paragraph::new(vec![
+                Line::styled(concat!("ting by ", env!("CARGO_PKG_AUTHORS")), bold(t.mint)),
+                Line::styled(env!("CARGO_PKG_REPOSITORY"), t.blue),
+                Line::raw("? close help   q quit"),
+            ])
+            .wrap(Wrap { trim: true })
+            .render(buf.area, buf);
+            return;
+        }
         let lines = [
             format!("ting  {}", self.args.host),
             format!(

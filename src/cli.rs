@@ -9,13 +9,15 @@ use clap::{Parser, ValueEnum};
 #[command(
     version,
     about,
-    after_help = "\
+    after_help = concat!("\
 Examples:
   ting example.org
   ting -6 -i 0.25 ::1
   ting -c 5 -W 1 --plain 127.0.0.1
 
-In the dashboard press ? for help or q to print statistics and quit."
+In the dashboard press ? for help or q to print statistics and quit.
+
+Author  ", env!("CARGO_PKG_AUTHORS"), "\nGitHub  ", env!("CARGO_PKG_REPOSITORY"))
 )]
 pub struct Args {
     /// Hostname or IP address

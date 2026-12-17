@@ -9,11 +9,15 @@ fn ting(args: &[&str]) -> Output {
 
 #[test]
 fn help_and_version_do_not_require_a_destination() {
-    let help = ting(&["--help"]);
-    assert!(help.status.success());
-    let text = String::from_utf8(help.stdout).unwrap();
-    assert!(text.contains("ting [OPTIONS] <HOST>"));
-    assert!(text.contains("-W, --timeout"));
+    for flag in ["-h", "--help"] {
+        let help = ting(&[flag]);
+        assert!(help.status.success());
+        let text = String::from_utf8(help.stdout).unwrap();
+        assert!(text.contains("ting [OPTIONS] <HOST>"));
+        assert!(text.contains("-W, --timeout"));
+        assert!(text.contains("Eduardo Silva"));
+        assert!(text.contains("https://github.com/edsiper/ting"));
+    }
     let version = ting(&["-V"]);
     assert!(version.status.success());
     assert_eq!(
